@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Dragon's Flight – Lab HTML5</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0a0b10;
+      color: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    h1 {
+      font-size: 1.1rem;
+      margin: 10px 8px 4px;
+      text-align: center;
+    }
+
+    p.subtitle {
+      font-size: 0.85rem;
+      opacity: 0.8;
+      text-align: center;
+      margin-bottom: 6px;
+    }
+
+    #game-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 640px;
+      padding: 8px;
+    }
+
+    canvas {
+      background: linear-gradient(#131b3a, #153c58);
+      border-radius: 8px;
+      border: 1px solid #333;
+      width: 100%;
+      height: auto;
+      max-height: 420px;
+    }
+
+    #info-bar {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      max-width: 640px;
+      font-size: 0.85rem;
+    }
+
+    #controls-desktop,
+    #controls-mobile {
+      margin-top: 4px;
+      font-size: 0.8rem;
+      text-align: center;
+      opacity: 0.85;
+    }
+
+    #touch-buttons {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+    }
+
+    button.ctrl {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #3a3f6b;
+      color: #f5f5f5;
+      font-size: 1rem;
+      min-width: 44px;
+      box-shadow: 0 1px 0 #0008;
+    }
+
+    #ad-banner {
+      width: 100%;
+      max-width: 640px;
+      background: #101118;
+      border-top: 1px solid #333;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      position: sticky;
+      bottom: 0;
+      z-index: 10;
+    }
+
+    .ad-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #181a24;
+      border-radius: 6px;
+      border: 1px dashed #777;
+      padding: 6px 10px;
+      width: 100%;
+    }
+
+    .ad-logo {
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #f0e27a;
+      padding: 4px 6px;
+      border-radius: 4px;
+      background: #3a3f6b;
+      white-space: nowrap;
+    }
+
+    .ad-text {
+      flex: 1;
+      font-size: 0.78rem;
+      color: #f5f5f5;
+    }
+
+    .ad-small {
+      opacity: 0.7;
+      font-size: 0.7rem;
+      display: block;
+    }
+
+    .ad-btn {
+      border: none;
+      border-radius: 4px;
+      background: #f0e27a;
+      color: #101118;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <h1>Dragon’s Flight – Mini Gra HTML5</h1>
+  <p class="subtitle">PC: WASD/Strzałki · Mobile: przyciski · Baner reklamowy na dole</p>
+
+  <div id="game-container">
+    <canvas id="game" width="480" height="320"></canvas>
+
+    <div id="info-bar">
+      <div id="score">Kryształy: 0</div>
+      <div id="platform-info"></div>
+    </div>
+
+    <div id="controls-desktop">
+      Sterowanie (PC): W/A/S/D lub strzałki.
+    </div>
+
+    <div id="controls-mobile" style="display: none;">
+      Sterowanie (mobile): użyj przycisków poniżej.
+    </div>
+
+    <div id="touch-buttons">
+      <button class="ctrl" data-dir="up">▲</button>
+      <div class="row">
+        <button class="ctrl" data-dir="left">◀</button>
+        <button class="ctrl" data-dir="down">▼</button>
+        <button class="ctrl" data-dir="right">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ad-banner">
+    <div class="ad-box">
+      <div class="ad-logo">🐉 DRAGON DEALS</div>
+      <div class="ad-text">
+        Reklama: Eliksir „Smoczy Oddech” – +10 many, +5 odwagi.
+        <span class="ad-small">(symulowany baner reklamowy)</span>
+      </div>
+      <button class="ad-btn">Kup</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const controlsDesktop = document.getElementById('controls-desktop');
+    const controlsMobile = document.getElementById('controls-mobile');
+    const touchButtons = document.getElementById('touch-buttons');
+    const platformInfo = document.getElementById('platform-info');
+    const scoreEl = document.getElementById('score');
+
+    if (isMobile) {
+      controlsDesktop.style.display = 'none';
+      controlsMobile.style.display = 'block';
+      touchButtons.style.display = 'flex';
+      platformInfo.textContent = 'Platforma: mobile';
+    } else {
+      controlsDesktop.style.display = 'block';
+      controlsMobile.style.display = 'none';
+      touchButtons.style.display = 'none';
+      platformInfo.textContent = 'Platforma: PC';
+    }
+
+    const dragon = { x: 80, y: 140, w: 36, h: 22, speed: 2.5 };
+    const crystals = [];
+    const maxCrystals = 6;
+    let score = 0;
+
+    const keys = {};
+    window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+    window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+    touchButtons.addEventListener('click', e => {
+      if (!e.target.dataset.dir) return;
+      const s = dragon.speed * 3;
+      const d = e.target.dataset.dir;
+      if (d === 'up') dragon.y -= s;
+      if (d === 'down') dragon.y += s;
+      if (d === 'left') dragon.x -= s;
+      if (d === 'right') dragon.x += s;
+    });
+
+    function spawnCrystal() {
+      const x = Math.random() * (canvas.width - 40) + 20;
+      const y = Math.random() * (canvas.height - 40) + 20;
+      crystals.push({ x, y, r: 5 + Math.random() * 4 });
+    }
+
+    function ensureCrystals() {
+      while (crystals.length < maxCrystals) spawnCrystal();
+    }
+
+    function update() {
+      if (keys['w'] || keys['arrowup']) dragon.y -= dragon.speed;
+      if (keys['s'] || keys['arrowdown']) dragon.y += dragon.speed;
+      if (keys['a'] || keys['arrowleft']) dragon.x -= dragon.speed;
+      if (keys['d'] || keys['arrowright']) dragon.x += dragon.speed;
+
+      if (dragon.x < 0) dragon.x = 0;
+      if (dragon.y < 0) dragon.y = 0;
+      if (dragon.x + dragon.w > canvas.width) dragon.x = canvas.width - dragon.w;
+      if (dragon.y + dragon.h > canvas.height) dragon.y = canvas.height - dragon.h;
+
+      for (let i = crystals.length - 1; i >= 0; i--) {
+        const c = crystals[i];
+        const dx = (dragon.x + dragon.w / 2) - c.x;
+        const dy = (dragon.y + dragon.h / 2) - c.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < c.r + 12) {
+          crystals.splice(i, 1);
+          score++;
+          scoreEl.textContent = 'Kryształy: ' + score;
+        }
+      }
+
+      ensureCrystals();
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = '#1b2348';
+      ctx.fillRect(0, canvas.height - 40, canvas.width, 40);
+      ctx.fillStyle = '#101323';
+      ctx.fillRect(0, canvas.height - 18, canvas.width, 18);
+    }
+
+    function drawDragon() {
+      const x = dragon.x, y = dragon.y, w = dragon.w, h = dragon.h;
+
+      ctx.fillStyle = '#3fb26a';
+      ctx.fillRect(x, y, w, h);
+
+      ctx.fillStyle = '#2a7d49';
+      ctx.fillRect(x + w * 0.15, y - 9, w * 0.55, 8);
+
+      ctx.fillStyle = '#22563a';
+      ctx.fillRect(x + w * 0.05, y - 6, w * 0.45, 7);
+
+      ctx.fillStyle = '#3fb26a';
+      ctx.fillRect(x + w, y + 4, 11, 11);
+
+      ctx.fillStyle = '#2a7d49';
+      ctx.fillRect(x + w + 3, y + 2, 3, 4);
+
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(x + w + 6, y + 7, 3, 3);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(x + w + 7, y + 8, 1, 1);
+
+      ctx.fillStyle = '#2a7d49';
+      ctx.fillRect(x - 10, y + h * 0.4, 10, 4);
+
+      ctx.beginPath();
+      ctx.moveTo(x - 10, y + h * 0.4 - 2);
+      ctx.lineTo(x - 16, y + h * 0.4 + 2);
+      ctx.lineTo(x - 10, y + h * 0.4 + 6);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawCrystals() {
+      for (const c of crystals) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate((Date.now() / 400) % (2 * Math.PI));
+        ctx.fillStyle = '#8ff2ff';
+        ctx.beginPath();
+        ctx.moveTo(0, -c.r);
+        ctx.lineTo(c.r, 0);
+        ctx.lineTo(0, c.r);
+        ctx.lineTo(-c.r, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+      drawCrystals();
+      drawDragon();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    ensureCrystals();
+    loop();
+  </script>
+</body>
+</html>
